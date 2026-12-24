@@ -55,7 +55,7 @@ void bootscreen() {
             for (int by = -thickness; by <= thickness; by++) {
                 point p = {tip.x + bx, tip.y + by};
                 // Leave some paper showing, that is what makes it wax
-                if (bx * bx + by * by <= thickness * thickness && hash(p.x, p.y) % 9 > 1) gpu_draw_pixel(p, 0xFF4500);
+                if (bx * bx + by * by <= thickness * thickness) gpu_draw_pixel(p, 0xFF4500);
             }
         int64_t next_x = (x * cos_step + y * sin_step) >> 16;
         y = (y * cos_step - x * sin_step) >> 16;

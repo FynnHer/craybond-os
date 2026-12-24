@@ -77,8 +77,8 @@ void life_main() {
 
 /* ---------- donut: a torus from points, a depth buffer and no floating point ---------- */
 
-#define DW 105
-#define DH 96
+#define DW 158
+#define DH 144
 
 void donut_main() {
     static const uint32_t shades[] = { 0x3A1024, 0x6B1D3F, 0xA32C5C, 0xD9437E, PINK, 0xFF9CC4, 0xFFD0E2 };
@@ -89,34 +89,46 @@ void donut_main() {
     for (int a = 0, b = 0;; a += 9, b += 5) {
         for (int y = 0; y < DH; y++) for (int x = 0; x < DW; x++) depth[y][x] = 0, shade[y][x] = 0;
         int ca = icos(a), sa = isin(a), cb = icos(b), sb = isin(b);
-        for (int theta = 0; theta < 1024; theta += 13) {
+        for (int theta = 0; theta < 1024; theta += 9) {
             int ct = icos(theta), st = isin(theta);
             int ring = (2 << 14) + ct; // Distance of this point from the axis
-            for (int phi = 0; phi < 1024; phi += 4) {
+            for (int phi = 0; phi < 1024; phi += 3) {
                 int cp = icos(phi), sp = isin(phi);
                 int rs = (ring * (int64_t)sp) >> 14, rc = (ring * (int64_t)cp) >> 14;
                 int x = ((int64_t)rc * cb + ((int64_t)rs * sa >> 14) * sb - ((int64_t)st * ca >> 14) * sb) >> 14;
                 int y = ((int64_t)rc * sb - ((int64_t)rs * sa >> 14) * cb + ((int64_t)st * ca >> 14) * cb) >> 14;
                 int z = (8 << 14) + (int)(((int64_t)ca * rs + (int64_t)st * sa) >> 14);
                 int near = (1 << 28) / z; // 1 / z, 14 bits
-                int px = DW / 2 + (((int64_t)x * near >> 14) * 116 >> 14), py = DH / 2 - (((int64_t)y * near >> 14) * 116 >> 14);
+                int px = DW / 2 + (((int64_t)x * near >> 14) * 174 >> 14), py = DH / 2 - (((int64_t)y * near >> 14) * 174 >> 14);
                 if (px < 0 || py < 0 || px >= DW - 1 || py >= DH - 1) continue;
                 int ct_sp = ct * sp >> 14;
                 int light = (((cp * ct >> 14) * sb) - ct_sp * ca - st * sa + ((st * ca >> 14) - (ct_sp * sa >> 14)) * cb) >> 14;
-                int s = 2 + (light + 6000) * 5 / 29000;
-                s = light < -6000 ? 1 : s > 7 ? 7 : s;
+                int s = 24 + (light + 6000) / 400; // 1 is the darkest, 96 the brightest
+                s = light < -6000 ? 24 + (light + 6000) / 600 : s; s = s < 4 ? 4 : s > 96 ? 96 : s;
                 for (int i = 0; i < 4; i++) { // Cover the neighbours too, or the far side shines through between points
                     int32_t *d = &depth[py + i / 2][px + i % 2];
                     if (near > *d) *d = near, shade[py + i / 2][px + i % 2] = s;
                 }
             }
         }
-        for (int y = 0; y < DH; y++) for (int x = 0; x < DW; x++) {
-            int s = shade[y][x];
-            win_fill(w, x * 3, y * 3, 3, 3, s ? shades[s - 1] : NIGHT);
+        for (int y = 1; y < DH - 1; y++) for (int x = 1; x < DW - 1; x++) {
+            int s = shade[y][x], l = shade[y][x - 1], r = shade[y][x + 1], u = shade[y - 1][x], d = shade[y + 1][x];
+            if (l && r && u && d) { // Inside: the middle of the four neighbours removes the last gaps
+                int low = l, high = l;
+                if (r < low) low = r; if (r > high) high = r;
+                if (u < low) low = u; if (u > high) high = u;
+                if (d < low) low = d; if (d > high) high = d;
+                s = (l + r + u + d - low - high) / 2;
+            }
+            uint32_t c = NIGHT;
+            if (s) { // Blend between two neighbouring shades
+                uint32_t a = shades[(s - 1) / 16], b = shades[(s - 1) / 16 + 1], t = (s - 1) % 16;
+                c = (((a & 0xFF00FF) * (16 - t) + (b & 0xFF00FF) * t) >> 4 & 0xFF00FF) | (((a & 0xFF00) * (16 - t) + (b & 0xFF00) * t) >> 4 & 0xFF00);
+            }
+            win_fill(w, x * 2, y * 2, 2, 2, c);
         }
         win_present(w);
-        proc_sleep(40);
+        proc_sleep(50);
     }
 }
 
@@ -153,7 +165,7 @@ void monitor_main() {
             uint32_t percent = spent * 100 / span, c = colors[i < 6 ? i : 1 + i % 5];
             if (percent > 100) percent = 100;
             win_print(w, 6, y, 2, c, "%i %s", i, (uint64_t)p->name);
-            for (uint32_t x = 0; x < percent * 110 / 100 + 1; x += 2) win_wax(w, 152 + x, y + 8, 6, c);
+            win_fill(w, 152, y + 5, 80, 6, 0x24262C); win_fill(w, 152, y + 5, percent * 80 / 100 + 1, 6, c);
             win_print(w, 268 - (percent > 99 ? 16 : 0), y, 2, c, percent < 10 ? " %i%" : "%i%", percent);
             y += 26;
         }

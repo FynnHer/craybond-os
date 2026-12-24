@@ -43,15 +43,19 @@ int isin(int angle) {
 
 int icos(int angle) { return isin(angle + 256); }
 
-static void wobbly_line(uint32_t *fb, uint32_t pitch, int x, int y, int length, bool vertical, uint32_t color) {
-    // Three pixels thick, never quite straight, with the paper showing through
-    for (int i = 0; i < length; i++) {
-        int off = (int)(hash(i / 9, x + y) % 3) - 1;
-        for (int t = 0; t < 3; t++) {
-            int px = vertical ? x + t + off : x + i, py = vertical ? y + i : y + t + off;
-            if (hash(px, py) % 8) fb[py * pitch + px] = color;
+static uint32_t shade(uint32_t color, uint32_t a) { // color times a / 256
+    return ((color & 0xFF00FF) * a >> 8 & 0xFF00FF) | ((color & 0x00FF00) * a >> 8 & 0x00FF00);
+}
+
+static void rounded(uint32_t *fb, uint32_t pitch, int x, int y, int wide, int high, int r, uint32_t color) {
+    // A filled rectangle with smooth round corners. Distances are in half pixels
+    for (int row = 0; row < high; row++)
+        for (int col = 0; col < wide; col++) {
+            int cx = col < r ? 2 * (r - col) - 1 : col >= wide - r ? 2 * (col - wide + r) + 1 : 0;
+            int cy = row < r ? 2 * (r - row) - 1 : row >= high - r ? 2 * (row - high + r) + 1 : 0;
+            int a = cx && cy ? ((2 * r + 1) * (2 * r + 1) - cx * cx - cy * cy) * 256 / (8 * r) : 256;
+            if (a > 0) fb[(y + row) * pitch + x + col] = a >= 256 ? color : shade(color, a);
         }
-    }
 }
 
 void win_open(window *w) {
@@ -66,16 +70,16 @@ void win_open(window *w) {
     uint32_t *fb = gpu_framebuffer(), pitch = gpu_get_screen_size().width;
     if (w->title) {
         int x = w->x - 4, y = w->y - TITLE_HEIGHT - 3, wide = w->w + 8, high = w->h + TITLE_HEIGHT + 7;
-        gpu_fill_rect((rect){{x, y}, {wide, high}}, NIGHT);
-        for (int row = 3; row < TITLE_HEIGHT; row++)
-            for (int col = 3; col < wide - 3; col++)
-                if (hash(x + col, y + row) % 7) fb[(y + row) * pitch + x + col] = w->color;
-        wobbly_line(fb, pitch, x + 1, y + 1, wide - 2, false, w->color);
-        wobbly_line(fb, pitch, x + 1, y + high - 4, wide - 2, false, w->color);
-        wobbly_line(fb, pitch, x + 1, y + 1, high - 3, true, w->color);
-        wobbly_line(fb, pitch, x + wide - 4, y + 1, high - 3, true, w->color);
-        gpu_fill_rect((rect){{x + 8, y + 3}, {string_l(w->title).length * 16 + 8, TITLE_HEIGHT - 3}}, NIGHT);
-        for (int i = 0; w->title[i]; i++) gpu_draw_char((point){x + 12 + i * 16, y + 5}, w->title[i], 2, w->color);
+        gpu_fill_rect((rect){{x, y}, {wide, high}}, 0);
+        rounded(fb, pitch, x, y, wide, high, 9, w->color);
+        rounded(fb, pitch, x + 2, y + TITLE_HEIGHT + 1, wide - 4, high - TITLE_HEIGHT - 3, 7, NIGHT);
+        gpu_fill_rect((rect){{x + 2, y + TITLE_HEIGHT + 1}, {wide - 4, 8}}, NIGHT);
+        for (int i = 0; w->title[i]; i++) { // Dark letters on the colored bar
+            const uint8_t *glyph = font8x8_basic[(uint8_t)w->title[i] & 127];
+            for (int row = 0; row < 16; row++)
+                for (int col = 0; col < 16; col++)
+                    if (glyph[row / 2] & (1 << (7 - col / 2))) fb[(y + 4 + row) * pitch + x + 12 + i * 16 + col] = 0;
+        }
     }
     win_present(w);
 }
@@ -101,12 +105,13 @@ void win_fill(window *w, int x, int y, int width, int height, uint32_t color) {
 }
 
 void win_wax(window *w, int x, int y, int r, uint32_t color) {
-    // A dab of crayon. The gaps depend on the place and not on the stroke, like the grain of paper
+    // A round dab with a smooth edge
     for (int dy = -r; dy <= r; dy++)
         for (int dx = -r; dx <= r; dx++) {
-            int px = x + dx, py = y + dy;
-            if (dx * dx + dy * dy > r * r + 1 || px < 0 || py < 0 || px >= (int)w->w || py >= (int)w->h) continue;
-            if (hash(px, py) % 9 > 1) w->px[py * w->w + px] = color;
+            int px = x + dx, py = y + dy, a = ((2 * r + 1) * (2 * r + 1) - 4 * (dx * dx + dy * dy)) * 256 / (8 * r);
+            if (a <= 0 || px < 0 || py < 0 || px >= (int)w->w || py >= (int)w->h) continue;
+            uint32_t *p = &w->px[py * w->w + px], c = a >= 256 ? color : shade(color, a);
+            if (a >= 256 || (*p & 0xFF) + (*p >> 8 & 0xFF) + (*p >> 16 & 0xFF) < (c & 0xFF) + (c >> 8 & 0xFF) + (c >> 16 & 0xFF)) *p = c; // Never darken a stroke underneath
         }
 }
 
