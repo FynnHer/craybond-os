@@ -5,7 +5,7 @@ LD = $(ARCH)-ld
 OBJCOPY = $(ARCH)-objcopy
 
 # Compiler and Linker Flags
-CFLAGS = -g -O0 -nostdlib -ffreestanding -Wall -Wextra -mcpu=cortex-a72 -I. -I../shared -I../user
+CFLAGS = -g -O2 -nostdlib -ffreestanding -Wall -Wextra -mcpu=cortex-a72 -mgeneral-regs-only -I. -I../shared -I../user
 LDFLAGS = -T $(shell ls *.ld)
 
 C_SRC = $(shell find . -name '*.c')
@@ -20,18 +20,22 @@ ELF = kernel.elf
 # Build Rules
 all: $(TARGET)
 
-$(TARGET): $(OBJ)
+# boot.o is pulled in by linker.ld, so it must exist but not be in the link command
+$(TARGET): boot.o $(OBJ)
 	$(LD) $(LDFLAGS) -o ../$(ELF) $(OBJ) ../shared/libshared.a # ../user/libuser.a
 	$(OBJCOPY) -O binary ../$(ELF) ../$(TARGET)
+
+%.o: %.s
+	$(CC) $(CFLAGS) -c $< -o $@
 
 %.o: %.S
 	$(CC) $(CFLAGS) -c $< -o $@
 
 %.o: %.c
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) -std=gnu17 $(CFLAGS) -c $< -o $@
 
 %.o: %.cpp
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
-	rm -f $(OBJ) ../$(ELF) ../$(TARGET) $(TARGET)
+	rm -f boot.o $(OBJ) ../$(ELF) ../$(TARGET) $(TARGET)

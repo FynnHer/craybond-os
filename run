@@ -1,4 +1,4 @@
-#/!bin/sh
+#!/bin/sh
 
 echo "Cleaning project"
 make clean 
@@ -11,13 +11,22 @@ if [ "$1" = "debug" ]; then
     ARGS="-monitor unix:/tmp/qemu-monitor,server,nowait -s -S"
 fi
 
-../qemu/build/qemu-system-aarch64 \
+# Prefer a local QEMU build, otherwise use the installed one
+QEMU=../qemu/build/qemu-system-aarch64
+[ -x "$QEMU" ] || QEMU=qemu-system-aarch64
+
+DISPLAY_TYPE=sdl
+[ "$(uname)" = "Darwin" ] && DISPLAY_TYPE=cocoa
+
+[ -f disk.img ] || dd if=/dev/zero of=disk.img bs=1048576 count=64
+
+"$QEMU" \
 -M virt \
 -cpu cortex-a72 \
 -m 512M \
 -kernel kernel.elf \
 -device ramfb \
--display sdl \
+-display $DISPLAY_TYPE \
 -serial mon:stdio \
 -drive file=disk.img,if=none,format=raw,id=hd0 \
 -device virtio-blk-device,drive=hd0 \

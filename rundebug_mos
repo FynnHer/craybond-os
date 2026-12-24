@@ -2,7 +2,7 @@
 
 osascript <<EOF
 tell application "Terminal"
-    do script "cd \"$PWD\"; ./run"
+    do script "cd \"$PWD\"; ./run debug"
     delay 0.5
     do script "cd \"$PWD\"; ./debug"
 end tell

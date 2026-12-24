@@ -9,12 +9,15 @@ while [ $i -le $# ]; do
     eval arg=\$$i
     if [ "$arg" = "b" ]; then
         i=$((i + 1))
-        eval bp=\$$if
+        eval bp=\$$i
         ARGS+=("-ex" "b $bp")
     fi
     i=$((i + 1))
 done
 
+
+echo "Waiting for QEMU on port 1234 (start it with ./run debug)"
+until (exec 3<>/dev/tcp/localhost/1234) 2>/dev/null; do sleep 0.3; done
 
 echo "aarch64-none-elf-gdb ${ARGS[*]}"
 exec aarch64-none-elf-gdb "${ARGS[@]}"

@@ -5,7 +5,7 @@ AR = $(ARCH)-ar
 OBJCOPY = $(ARCH)-objcopy
 
 # Compiler and Flags
-CFLAGS = -g -O0 -nostdlib --ffreestanding -Wall -Wextra -mcpu=cortex-a72 -I. -I../shared -Wno-unused-parameter
+CFLAGS = -g -O0 -nostdlib -ffreestanding -Wall -Wextra -mcpu=cortex-a72 -mgeneral-regs-only -I. -I../shared -Wno-unused-parameter
 
 #Source and Object Files
 C_SRC = $(shell find . -name '*.c')
@@ -26,7 +26,7 @@ $(TARGET): $(OBJ)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 %.o: %.c
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) -std=gnu17 $(CFLAGS) -c $< -o $@
 
 %.o: %.cpp
 	$(CC) $(CFLAGS) -c $< -o $@

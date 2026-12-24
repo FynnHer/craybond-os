@@ -39,9 +39,20 @@ make clean        # Clean artifacts
 
 ## System Requirements
 
-- **Cross-compiler**: aarch64-linux-gnu toolchain
+- **Cross-compiler**: aarch64-none-elf toolchain (GCC, binutils, GDB)
 - **Emulator**: QEMU with AArch64 support
 - **Build tools**: Make
+
+On macOS (`~/.local/bin` must be in your `PATH`):
+
+```bash
+brew install aarch64-elf-gcc aarch64-elf-gdb qemu
+# The Makefiles expect the aarch64-none-elf-* names
+mkdir -p ~/.local/bin
+for f in "$(brew --prefix)"/bin/aarch64-elf-*; do
+  ln -sf "$f" ~/.local/bin/"$(basename "$f" | sed 's/^aarch64-elf-/aarch64-none-elf-/')"
+done
+```
 
 ## Architecture Diagram
 
