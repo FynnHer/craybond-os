@@ -56,6 +56,7 @@ bool dtb_addresses(uint64_t *start, uint64_t *size) {
    if (!dtb_get_header()) return false;
    *start = (uint64_t)DTB_ADDR;
    *size = __builtin_bswap32(hdr->totalsize);
+   return true;
 }
 
 bool dtb_debug_print_all() {
@@ -92,6 +93,8 @@ bool dtb_scan(const char *search_name, dtb_node_handler handler, dtb_match_t *ma
     Returns true if the node is found and processed, false otherwise.
     */
 
+    if (!dtb_get_header()) return false;
+
     uint32_t *p = (uint32_t *)(DTB_ADDR + __builtin_bswap32(hdr->off_dt_struct)); // Pointer to the structure block
     const char *string = (const char *)(DTB_ADDR + __builtin_bswap32(hdr->off_dt_strings)); // Pointer to the strings block
     int depth = 0;
@@ -112,12 +115,12 @@ bool dtb_scan(const char *search_name, dtb_node_handler handler, dtb_match_t *ma
             p += skip / 4;
             depth++;
             active = strcont(name, search_name);
-        } else if (token == FDT_PROP && active) {
+        } else if (token == FDT_PROP) {
             uint32_t len = __builtin_bswap32(*p++);
             uint32_t nameoff = __builtin_bswap32(*p++);
             const char *propname = string + nameoff;
             const void *prop = p;
-            handler(NULL, propname, prop, len, match);
+            if (active) handler(NULL, propname, prop, len, match);
             p += (len + 3) / 4;
         } else if (token == FDT_END_NODE) {
             depth--;

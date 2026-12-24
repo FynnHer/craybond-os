@@ -29,15 +29,3 @@ exception_vectors:
     vector_slot fiq_el1_handler       // EL0_32 fiq
     vector_slot error_el1_handler     // EL0_32 serror
 
-.global irq_el1_asm_handler
-irq_el1_asm_handler:
-    mov x15, x0
-    mov x14, x1
-    mov x13, x29
-    mov x12, x30
-    mov x11, sp
-    mrs x10, spsr_el1
-
-    bl irq_el1_handler
-
-    eret;//Probably won't be called, but if we have 0 processes, we wanna return to where we were before

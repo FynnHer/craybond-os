@@ -152,6 +152,10 @@ bool rfb_init(uint32_t w, uint32_t h) {
     return true;
 }
 
+uint64_t rfb_framebuffer() {
+    return fb_ptr;
+}
+
 uint32_t rfb_get_char_size(uint32_t scale) {
     return 8 * scale;
 }

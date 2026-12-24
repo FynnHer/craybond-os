@@ -49,6 +49,14 @@ bool gpu_ready(){
     return chosen_GPU != NONE && _gpu_ready;
 }
 
+uint32_t* gpu_framebuffer(){
+    /*
+    Direct access to the visible pixels, one 32-bit XRGB value each, for code that draws whole windows.
+    Only the RAM framebuffer has one that shows up without further commands. Returns 0 otherwise.
+    */
+    return chosen_GPU == RAMFB ? (uint32_t*)rfb_framebuffer() : 0;
+}
+
 void gpu_flush(){
     /*
     This function flushes the current graphics operations to the screen.
@@ -82,6 +90,7 @@ void gpu_clear(color color){
             break;
         case RAMFB:
             rfb_clear(color);
+            break;
         default:
             break;
     }

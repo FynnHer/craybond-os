@@ -61,9 +61,8 @@ void kernel_main() {
 
     kprintf("Starting default process");
 
-    // default_processes();
-
-    start_bootscreen();
+    start_idle(); // Process 0, runs when nobody else wants to
+    start_bootscreen(); // Process 1, becomes the shell
 
     kprintf("Starting scheduler");
 

@@ -17,10 +17,12 @@ process_t *create_kernel_process(void (*func)(), uint64_t code_size) {
     Example usage: process_t* kproc = create_kernel_process(kernel_function, code_size);
     */
     process_t* proc = init_process();
+    if (!proc) return 0;
 
-    uint64_t stack_size = 0x1000;
+    uint64_t stack_size = 0x4000;
 
-    uint64_t stack = (uint64_t)alloc_proc_mem(stack_size, true);
+    uint64_t stack = proc->stack ? proc->stack : (uint64_t)alloc_proc_mem(stack_size, true);
+    proc->stack = stack;
     kprintf_raw("Stack size %h. Start %h", stack_size,stack);
     if (!stack) return 0;
 
@@ -28,7 +30,7 @@ process_t *create_kernel_process(void (*func)(), uint64_t code_size) {
 
     proc->pc = (uint64_t)func;
     kprintf_raw("Kernel Process allocated with address at %h, stack at %h",proc->pc, proc->sp);
-    proc->spsr = 0x3C5; // Set appropriate SPSR for EL1
+    proc->spsr = 0x345; // EL1 with its own stack pointer, interrupts on so the timer can preempt it
     proc->state = READY;
     
     return proc;

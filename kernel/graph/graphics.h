@@ -12,6 +12,7 @@ void gpu_init(size preferred_screen_size);
 bool gpu_ready();
 
 void gpu_flush();
+uint32_t* gpu_framebuffer();
 
 void gpu_clear(color color);
 void gpu_draw_pixel(point p, color color);

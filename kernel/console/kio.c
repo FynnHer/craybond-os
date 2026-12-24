@@ -35,9 +35,9 @@ void kprintf_args(const char *fmt, const uint64_t *args, uint32_t arg_count){
     When an IRQ is received, the processor temporarily halts its current activities
     to execute a function called an interrupt handler or interrupt service routine (ISR).
     */
-    disable_interrupt();
+    uint64_t flags = irq_save();
     kprintf_args_raw(fmt, args, arg_count);
-    enable_interrupt();
+    irq_restore(flags);
 }
 
 void kprintf_args_raw(const char *fmt, const uint64_t *args, uint32_t arg_count) {

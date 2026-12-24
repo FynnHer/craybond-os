@@ -193,6 +193,10 @@ uint64_t palloc(uint64_t size) {
     return result;
 }
 
+uint64_t palloc_used() {
+    return next_free_perm_memory - (temp_start);
+}
+
 uint64_t mem_get_kmem_start(){
     /*
     This function returns the start address of the kernel memory region.
@@ -222,7 +226,7 @@ int handle_mem_node(const char *name, const char *propname, const void *prop, ui
         
         return 1;
     }
-    if (strcmp(propname, "device_type") == 0, strcmp(prop, "memory") == 0) {
+    if (strcmp(propname, "device_type") == 0 && strcmp(prop, "memory") == 0) {
         match->found = true;
     }
     return 0;

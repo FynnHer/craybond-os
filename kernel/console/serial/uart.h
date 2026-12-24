@@ -17,6 +17,9 @@ void uart_puthex(uint64_t value);
 void uart_raw_putc(const char c);
 void uart_raw_puts(const char *s);
 
+void uart_receive();
+int uart_read(uint64_t msecs);
+
 #ifdef __cplusplus
 }
 

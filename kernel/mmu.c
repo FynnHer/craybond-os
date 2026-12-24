@@ -60,7 +60,7 @@ void mmu_map_2mb(uint64_t va, uint64_t pa, uint64_t attr_index) { // Map a 2MB p
 
     uint64_t* l3 = (uint64_t*)(l2[l2_index] & 0xFFFFFFFFF000ULL); // Get L3 table address from L2 entry
 
-    uint64_t attr = (0 << 54) | (0 << 53) | PD_ACCESS | (0b11 << 8) | (0b00 << 6) | (attr_index << 2) | PD_BLOCK; // Set attributes for the block entry
+    uint64_t attr = PD_ACCESS | (0b11 << 8) | (0b00 << 6) | (attr_index << 2) | PD_BLOCK; // Set attributes for the block entry
     l3[l3_index] = (pa & 0xFFFFFFFFF000ULL) | attr; // Set L3 entry to map 2MB page
 }
 
@@ -113,7 +113,7 @@ void mmu_map_4kb(uint64_t va, uint64_t pa, uint64_t attr_index, int level) { // 
         default:
             break;
     }
-    uint64_t attr = ((level == 1) << 54) | (0 << 53) | PD_ACCESS | (0b11 << 8) | (permission << 6) | (attr_index << 2) | 0b11;
+    uint64_t attr = ((uint64_t)(level == 1) << 54) | PD_ACCESS | (0b11 << 8) | (permission << 6) | (attr_index << 2) | 0b11;
     if (mmu_verbose)
         kprintf_raw("Mapping 4kb memory %h at [%i][%i][%i][%i] for EL%i = %h permission: %i", va, l1_index, l2_index, l3_index, l4_index, level, attr, permission);
 
@@ -156,6 +156,7 @@ void mmu_init() {
     uint64_t diskstart = get_disk_address();
     uint64_t disksize = get_disk_size();
     kprintf("Disk device size %h", disksize);
+    if (disksize) // Without a disk this would map page 0 and hide null pointers
     for (uint64_t addr = diskstart; addr <= diskstart + disksize; addr += GRANULE_4KB)
         mmu_map_4kb(addr, addr, MAIR_IDX_DEVICE, 1); // Map Disk device as device memory
 
